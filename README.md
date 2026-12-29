@@ -3,6 +3,11 @@
 Ask questions about a repository and get answers with file and line citations.
 Java 17, Spring Boot, pgvector, local embeddings (all-MiniLM-L6-v2), Claude for answers.
 
+## Chunking
+
+Java (JavaParser) and Python (tree-sitter) are split by method or function. Other files, and Java files
+that do not parse, use 25-line windows. Set `assistant.chunking=lines` and re-index to get the baseline.
+
 ## Run
 
     docker compose up -d

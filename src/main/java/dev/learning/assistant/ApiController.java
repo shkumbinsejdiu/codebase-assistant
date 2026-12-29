@@ -30,7 +30,7 @@ class ApiController {
 
     record Question(String question) {}
 
-    record Hit(Object file, Object startLine, Object endLine, Double score) {}
+    record Hit(Object file, Object symbol, Object startLine, Object endLine, Double score) {}
 
     record AskResponse(String answer, List<Hit> sources, long inputTokens, long outputTokens) {}
 
@@ -58,7 +58,7 @@ class ApiController {
     }
 
     private static Hit hit(Document d) {
-        return new Hit(d.getMetadata().get("file"), d.getMetadata().get("startLine"),
+        return new Hit(d.getMetadata().get("file"), d.getMetadata().get("symbol"), d.getMetadata().get("startLine"),
                 d.getMetadata().get("endLine"), d.getScore());
     }
 }

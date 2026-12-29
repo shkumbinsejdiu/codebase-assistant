@@ -2,6 +2,7 @@ package dev.learning.assistant;
 
 import org.springframework.ai.document.Document;
 import org.springframework.ai.vectorstore.VectorStore;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.io.IOException;
@@ -18,13 +19,20 @@ import java.util.Set;
 
 @Service
 class Indexer {
-    private static final Set<String> SKIP_DIRS = Set.of(".git", ".idea", "target", "build", "node_modules", "dist");
+    private static final Set<String> SKIP_DIRS = Set.of(".git", ".idea", "target", "build", "node_modules", "dist",
+            "venv", ".venv", "__pycache__", "site-packages");
     // Config files are left out on purpose: they often hold secrets.
     private static final List<String> SUFFIXES = List.of(".java", ".kt", ".py", ".ts", ".js", ".sql", ".md", "pom.xml");
 
     private final VectorStore store;
 
-    Indexer(VectorStore store) {
+    private final boolean codeAware;
+
+    Indexer(VectorStore store, @Value("${assistant.chunking}") String chunking) {
+        if (!chunking.equals("code") && !chunking.equals("lines")) {
+            throw new IllegalArgumentException("assistant.chunking must be code or lines: " + chunking);
+        }
+        this.codeAware = chunking.equals("code");
         this.store = store;
     }
 
@@ -45,9 +53,11 @@ class Indexer {
                 continue;
             }
             String name = root.relativize(file).toString().replace('\\', '/');
-            for (Chunker.Chunk chunk : Chunker.chunk(content)) {
-                documents.add(new Document(name + "\n" + chunk.text(),
-                        Map.of("file", name, "startLine", chunk.startLine(), "endLine", chunk.endLine())));
+            List<Chunker.Chunk> chunks = codeAware ? Chunker.chunk(name, content) : Chunker.chunk(content);
+            for (Chunker.Chunk chunk : chunks) {
+                String header = chunk.symbol().isEmpty() ? name : name + " " + chunk.symbol();
+                documents.add(new Document(header + "\n" + chunk.text(), Map.of("file", name,
+                                "startLine", chunk.startLine(), "endLine", chunk.endLine(), "symbol", chunk.symbol())));
             }
             files++;
         }

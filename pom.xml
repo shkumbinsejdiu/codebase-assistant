@@ -61,6 +61,24 @@
       <version>3.24.0</version>
     </dependency>
     <dependency>
+      <groupId>com.github.javaparser</groupId>
+      <artifactId>javaparser-core</artifactId>
+      <version>3.29.0</version>
+    </dependency>
+
+    <dependency>
+      <groupId>io.github.bonede</groupId>
+      <artifactId>tree-sitter</artifactId>
+      <version>0.26.6</version>
+    </dependency>
+
+    <dependency>
+      <groupId>io.github.bonede</groupId>
+      <artifactId>tree-sitter-python</artifactId>
+      <version>0.25.0</version>
+    </dependency>
+
+    <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-test</artifactId>
       <scope>test</scope>
