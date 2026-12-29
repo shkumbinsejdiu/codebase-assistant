@@ -63,7 +63,7 @@ class Answerer {
     }
 
     // Created on first use so that indexing and search work without credentials.
-    private synchronized AnthropicClient client() {
+    synchronized AnthropicClient client() {
         if (client == null) {
             // A key from .env or the environment wins; otherwise the SDK looks for an `ant auth login` profile.
             client = apiKey.isEmpty()

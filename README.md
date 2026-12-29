@@ -25,6 +25,15 @@ The retrieved code excerpts are sent to Anthropic, so only index code you are al
 The container only sees the folder in `REPOS_DIR` (set it in `.env`; default is this project), mounted as `/repos`.
 Index with `{"path":"/repos"}`, or `/repos/<name>` if `REPOS_DIR` holds several projects.
 
+## Evals
+
+With the database running, this indexes the repo, scores every question and writes `eval/results/`:
+
+    java -jar target/codebase-assistant.jar --spring.main.web-application-type=none --eval.file=eval/petclinic.json --eval.repo=../spring-petclinic
+
+Add `--eval.answers=false` to score retrieval only (no Claude calls), and `--assistant.chunking=lines` for the baseline.
+An eval run replaces the index.
+
 ## Use
 
     curl -s localhost:8085/index  -H "Content-Type: application/json" -d '{"path":"C:/path/to/repo"}'
