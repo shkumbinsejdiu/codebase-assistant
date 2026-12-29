@@ -24,6 +24,7 @@ services:
       SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/assistant
       SERVER_ADDRESS: 0.0.0.0        # inside the container; the port below is still published to this machine only
       SPRING_AI_EMBEDDING_TRANSFORMER_CACHE_DIRECTORY: /cache
+      ASSISTANT_MODEL_CACHE: /cache
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
     ports:
       - "127.0.0.1:8085:8085"

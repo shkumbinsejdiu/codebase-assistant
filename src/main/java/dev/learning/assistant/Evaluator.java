@@ -1,8 +1,6 @@
 package dev.learning.assistant;
 
 import org.springframework.ai.document.Document;
-import org.springframework.ai.vectorstore.SearchRequest;
-import org.springframework.ai.vectorstore.VectorStore;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
@@ -34,22 +32,24 @@ class Evaluator implements ApplicationRunner {
     private final Indexer indexer;
     private final Answerer answerer;
     private final Judge judge;
-    private final VectorStore store;
+    private final Retriever retriever;
 
     @Value("${eval.file}") private Path file;
     @Value("${eval.repo}") private Path repo;
     @Value("${eval.answers:true}") private boolean withAnswers;
     @Value("${assistant.chunking}") private String chunking;
+    @Value("${assistant.hybrid}") private boolean hybrid;
+    @Value("${assistant.rerank}") private boolean rerank;
     @Value("${assistant.model}") private String model;
     @Value("${assistant.top-k}") private int topK;
     @Value("${assistant.input-price}") private double inputPrice;
     @Value("${assistant.output-price}") private double outputPrice;
 
-    Evaluator(Indexer indexer, Answerer answerer, Judge judge, VectorStore store) {
+    Evaluator(Indexer indexer, Answerer answerer, Judge judge, Retriever retriever) {
         this.indexer = indexer;
         this.answerer = answerer;
         this.judge = judge;
-        this.store = store;
+        this.retriever = retriever;
     }
 
     @Override
@@ -62,6 +62,8 @@ class Evaluator implements ApplicationRunner {
 
         Map<String, Object> summary = new LinkedHashMap<>();
         summary.put("chunking", chunking);
+        summary.put("hybrid", hybrid);
+        summary.put("rerank", rerank);
         summary.put("questions", rows.size());
         List<Metrics> retrieval = rows.stream().map(Row::retrieval).filter(m -> m != null).toList();
         summary.put("hit@" + topK, retrieval.stream().mapToDouble(m -> m.hit() ? 1 : 0).average().orElse(0));
@@ -95,8 +97,7 @@ class Evaluator implements ApplicationRunner {
     }
 
     private Row score(Question q) {
-        List<Document> excerpts = store.similaritySearch(
-                SearchRequest.builder().query(q.question()).topK(topK).build());
+        List<Document> excerpts = retriever.retrieve(q.question());
         List<String> ranked = excerpts.stream().map(d -> (String) d.getMetadata().get("file")).toList();
         Metrics metrics = q.files().isEmpty() ? null : Metrics.of(q.files(), ranked);
         if (!withAnswers) {
