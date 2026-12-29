@@ -15,7 +15,15 @@ that do not parse, use 25-line windows. Set `assistant.chunking=lines` and re-in
     java -jar target/codebase-assistant.jar
 
 `/ask` needs Anthropic credentials: `ant auth login   # or set ANTHROPIC_API_KEY`.
+You can put the key in a `.env` file in the project folder (`ANTHROPIC_API_KEY=...`); git ignores it.
 The retrieved code excerpts are sent to Anthropic, so only index code you are allowed to share.
+
+## Run everything in Docker
+
+    docker compose up -d --build
+
+The container only sees the folder in `REPOS_DIR` (set it in `.env`; default is this project), mounted as `/repos`.
+Index with `{"path":"/repos"}`, or `/repos/<name>` if `REPOS_DIR` holds several projects.
 
 ## Use
 

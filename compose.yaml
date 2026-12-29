@@ -10,5 +10,27 @@ services:
       - "127.0.0.1:5433:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U assistant -d assistant"]
+      interval: 3s
+      retries: 20
+
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/assistant
+      SERVER_ADDRESS: 0.0.0.0        # inside the container; the port below is still published to this machine only
+      SPRING_AI_EMBEDDING_TRANSFORMER_CACHE_DIRECTORY: /cache
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+    ports:
+      - "127.0.0.1:8085:8085"
+    volumes:
+      - ${REPOS_DIR:-.}:/repos:ro    # the only code the container can see
+      - model-cache:/cache
+
 volumes:
   pgdata:
+  model-cache:

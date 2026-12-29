@@ -23,9 +23,11 @@ class Answerer {
             """;
 
     private final String model;
+    private final String apiKey;
     private AnthropicClient client;
 
-    Answerer(@Value("${assistant.model}") String model) {
+    Answerer(@Value("${assistant.model}") String model, @Value("${ANTHROPIC_API_KEY:}") String apiKey) {
+        this.apiKey = apiKey.strip();
         this.model = model;
     }
 
@@ -38,14 +40,16 @@ class Answerer {
                         d.getMetadata().get("endLine"), d.getText()))
                 .collect(Collectors.joining("\n"));
 
-        BetaMessage response = client().beta().messages().create(MessageCreateParams.builder()
+        var request = MessageCreateParams.builder()
                 .model(model)
                 .maxTokens(16000L)
                 .system(SYSTEM)
-                .fallbacksDefault()
-                .addBeta(AnthropicBeta.SERVER_SIDE_FALLBACK_2026_07_01)
-                .addUserMessage(context + "\n\nQuestion: " + question)
-                .build());
+                .addUserMessage(context + "\n\nQuestion: " + question);
+        // Haiku has no server-side refusal fallback; the larger models do.
+        if (!model.contains("haiku")) {
+            request.fallbacksDefault().addBeta(AnthropicBeta.SERVER_SIDE_FALLBACK_2026_07_01);
+        }
+        BetaMessage response = client().beta().messages().create(request.build());
 
         if (response.stopReason().filter(BetaStopReason.REFUSAL::equals).isPresent()) {
             return new Answer("The model declined to answer this question.",
@@ -61,7 +65,10 @@ class Answerer {
     // Created on first use so that indexing and search work without credentials.
     private synchronized AnthropicClient client() {
         if (client == null) {
-            client = AnthropicOkHttpClient.fromEnv();
+            // A key from .env or the environment wins; otherwise the SDK looks for an `ant auth login` profile.
+            client = apiKey.isEmpty()
+                    ? AnthropicOkHttpClient.fromEnv()
+                    : AnthropicOkHttpClient.builder().apiKey(apiKey).build();
         }
         return client;
     }
